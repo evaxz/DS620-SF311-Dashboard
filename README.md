@@ -1,6 +1,6 @@
 # Same problem, slower close: neighborhood response times for San Francisco 311 requests (2024–2025)
 
-DS620 Data Visualization, term project · Saudi Electronic University, College of Computing and Informatics
+DS620 Data Visualization, term project · Prince Musaid bin Abdulrahman University, College of Computing and Informatics
 Team: Yousef Al-Dayhan (G250000553) and Sattam Al-Harbi (G250000238) · CRN 11656
 
 ![Dashboard](dashboard/dashboard_screenshot.png)
@@ -10,7 +10,7 @@ Team: Yousef Al-Dayhan (G250000553) and Sattam Al-Harbi (G250000238) · CRN 1165
 | What | File |
 |---|---|
 | Project report (PDF) | [report/YousefAlDayhan_SattamAlharbi_DS620.pdf](report/YousefAlDayhan_SattamAlharbi_DS620.pdf) |
-| Project report (Word, SEU template) | [report/YousefAlDayhan_SattamAlharbi_DS620.docx](report/YousefAlDayhan_SattamAlharbi_DS620.docx) |
+| Project report (Word, Prince Musaid bin Abdulrahman University template) | [report/YousefAlDayhan_SattamAlharbi_DS620.docx](report/YousefAlDayhan_SattamAlharbi_DS620.docx) |
 | Power BI dashboard | [dashboard/SF311_2024-2025_v2.pbix](dashboard/SF311_2024-2025_v2.pbix) |
 | DAX measures, date table, relationship, check queries | [code/SF_DAX_measures.txt](code/SF_DAX_measures.txt) |
 | Power Query (M) cleaning script | [code/SF_FactRequests.m](code/SF_FactRequests.m) |
