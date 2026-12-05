@@ -1,0 +1,64 @@
+// DAX for SF311_2024-2025.pbix (table FactRequests unless stated)
+
+[Total Requests] =
+COUNTROWS ( FactRequests )
+
+[Timed Requests] =
+CALCULATE ( [Total Requests], FactRequests[QualityFlag] IN { "Valid", "Extreme" } )
+
+[Median Hours to Close] =
+CALCULATE ( MEDIAN ( FactRequests[HoursToComplete] ), FactRequests[QualityFlag] IN { "Valid", "Extreme" } )
+
+[P90 Hours to Close] =
+CALCULATE ( PERCENTILE.INC ( FactRequests[HoursToComplete], 0.9 ), FactRequests[QualityFlag] IN { "Valid", "Extreme" } )
+
+[% Closed within 24 Hours] =
+DIVIDE ( CALCULATE ( [Timed Requests], FactRequests[HoursToComplete] <= 24 ), [Timed Requests] )
+
+[% Still Open] =
+DIVIDE ( CALCULATE ( [Total Requests], FactRequests[QualityFlag] = "Open" ), [Total Requests] )
+
+[% Faster than City Norm] =
+AVERAGE ( FactRequests[BeatsTypeMedian] )
+
+[Gap vs City Norm (pp)] =
+( [% Faster than City Norm] - 0.5 ) * 100
+
+[Trend Requests] =
+CALCULATE ( [Total Requests], FactRequests[InTrendAnalysis] = TRUE () )
+
+[Emphasis Color] =
+IF ( [Gap vs City Norm (pp)] <= -5 && [Timed Requests] >= 2000, "#D55E00", "#0072B2" )
+
+[Context Line] =
+"Audience: SF Board of Supervisors and 311 / Public Works managers  |  Source: DataSF, 311 Cases (vw6y-z8j6), PDDL  |  Opened 1 Jan 2024 - 31 Dec 2025  |  n = " & FORMAT ( [Total Requests], "#,0" )
+
+[Title V3] =
+VAR below = COUNTROWS ( FILTER ( VALUES ( FactRequests[Neighborhood] ), FactRequests[Neighborhood] <> "No neighborhood" && [Gap vs City Norm (pp)] <= -5 && [Timed Requests] >= 2000 ) )
+RETURN "Same problem, slower close: " & below & " neighborhoods are 5+ points slower than the city norm"
+
+// DimDate (calculated table)
+DimDate = ADDCOLUMNS ( CALENDAR ( DATE ( 2024, 1, 1 ), DATE ( 2025, 12, 31 ) ), "Year", YEAR ( [Date] ), "MonthNo", MONTH ( [Date] ), "Month", FORMAT ( [Date], "MMM" ), "YearMonth", FORMAT ( [Date], "YYYY-MM" ), "Season", SWITCH ( TRUE (), MONTH ( [Date] ) IN { 12, 1, 2 }, "Winter", MONTH ( [Date] ) IN { 3, 4, 5 }, "Spring", MONTH ( [Date] ) IN { 6, 7, 8 }, "Summer", "Autumn" ) )
+DimDate[MonthStart] = DATE ( YEAR ( DimDate[Date] ), MONTH ( DimDate[Date] ), 1 )
+
+// Relationship: FactRequests[Received] (many) -> DimDate[Date] (one), single direction
+
+// District check query (DAX query view):
+EVALUATE
+ADDCOLUMNS ( VALUES ( FactRequests[District] ), "Timed", [Timed Requests], "Median h", [Median Hours to Close], "Gap pp", ROUND ( [Gap vs City Norm (pp)], 2 ) )
+ORDER BY [Gap pp]
+
+// Service decomposition of District 10's gap (DAX query view). Contributions sum to the district gap (-6.86 pp).
+EVALUATE
+VAR n = CALCULATE ( COUNT ( FactRequests[BeatsTypeMedian] ), FactRequests[District] = "District 10" )
+VAR t =
+    ADDCOLUMNS (
+        VALUES ( FactRequests[RequestType] ),
+        "Contribution pp",
+            CALCULATE (
+                SUM ( FactRequests[BeatsTypeMedian] ) - 0.5 * COUNT ( FactRequests[BeatsTypeMedian] ),
+                FactRequests[District] = "District 10"
+            ) / n * 100
+    )
+RETURN TOPN ( 5, FILTER ( t, NOT ISBLANK ( [Contribution pp] ) ), [Contribution pp], ASC )
+// Expected: Street and Sidewalk Cleaning -4.45, Parking Enforcement -1.41, Encampment -0.41, Graffiti Public -0.28, General Request -0.20
